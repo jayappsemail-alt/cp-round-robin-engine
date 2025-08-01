@@ -5,7 +5,8 @@ from itertools import combinations
 
 st.set_page_config(page_title="CP Round Robin Engine", layout="wide")
 
-st.title("🐾 CP Round Robin Parlay Engine")
+st.title("🔥 CP's Underdog Strike Team – Round Robin Engine")
+
 st.markdown("Upload your Rotowire CSV file, pick 8 underdogs, and let CP do the barking.")
 
 uploaded_file = st.file_uploader("Upload Rotowire-style CSV", type=["csv"])
