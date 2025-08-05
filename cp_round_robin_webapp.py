@@ -3,14 +3,46 @@ import streamlit as st
 import pandas as pd
 from itertools import combinations
 
-st.set_page_config(page_title="CP Round Robin Engine", layout="wide")
+# Set Streamlit app config
+st.set_page_config(page_title="CP's Underdog Strike Team", layout="wide")
 
-st.title("🔥 CP's Underdog Strike Team – Round Robin Engine")
+# Custom CSS styling for visuals
+st.markdown("""
+<style>
+    body {
+        background-color: #111;
+        color: #e0e0e0;
+    }
+    .css-1d391kg { 
+        background-color: #222; 
+    }
+    h1, h2, h3 {
+        color: #f7c948;
+    }
+    .stButton>button {
+        background-color: #0f766e;
+        color: white;
+        border-radius: 8px;
+        height: 2.5em;
+        width: 100%;
+    }
+    .stDataFrame {
+        background-color: #1f1f1f;
+        color: #e0e0e0;
+    }
+</style>
+""", unsafe_allow_html=True)
 
-st.markdown("Upload your Rotowire CSV file, pick 8 underdogs, and let CP do the barking.")
+# Top header and intro
+st.markdown("# 🔥 CP's Underdog Strike Team")
+st.markdown("#### A Round Robin Parlay Engine for Warriors Who Bark at the Odds 🐾")
+st.markdown("---")
 
-uploaded_file = st.file_uploader("Upload Rotowire-style CSV", type=["csv"])
+# File upload
+st.markdown("### 🗂️ Step 1: Upload Your Daily Odds CSV")
+uploaded_file = st.file_uploader("Drop the Rotowire CSV here, Lad. Let's see what the books are hiding.", type=["csv"])
 
+# App logic
 if uploaded_file:
     try:
         df_raw = pd.read_csv(uploaded_file)
@@ -20,14 +52,14 @@ if uploaded_file:
         df_raw["Moneyline"] = pd.to_numeric(df_raw["Moneyline"], errors="coerce")
         df = df_raw[["Team", "Moneyline"]].dropna()
 
-        st.subheader("Step 1: Select 8 Underdogs")
+        st.markdown("### 🎯 Step 2: Select 8 Underdog Teams")
         df_sorted = df.sort_values(by="Moneyline", ascending=False)
-        selected = st.multiselect("Pick 8 teams (usually +200 or higher):",
+        selected = st.multiselect("Choose the dogs with the loudest bark (usually +200 or higher):",
                                   options=df_sorted["Team"].tolist(),
                                   default=df_sorted["Team"].head(8).tolist())
 
         if len(selected) == 8:
-            st.success("✅ 8 teams selected. Generating 56 parlays...")
+            st.success("✅ 8 teams selected. Generating 56 round robin parlays...")
 
             team_odds = dict(zip(df["Team"], df["Moneyline"]))
             results = []
@@ -54,13 +86,18 @@ if uploaded_file:
                 })
 
             results_df = pd.DataFrame(results)
+            st.markdown("### 📊 Your 56 Round Robin Combos")
             st.dataframe(results_df)
 
             csv = results_df.to_csv(index=False).encode("utf-8")
-            st.download_button("📥 Download Parlay Sheet (CSV)", csv, "cp_parlay_results.csv", "text/csv")
+            st.download_button("📥 Download Results as CSV", csv, "cp_parlay_results.csv", "text/csv")
         elif len(selected) < 8:
             st.warning("Please select exactly 8 teams.")
         else:
             st.error("You've selected more than 8. Trim it down, champ.")
     except Exception as e:
         st.error(f"Something went wrong: {e}")
+
+# Footer
+st.markdown("---")
+st.markdown("##### Powered by CPknows.com 💥 | Engineered by Jay & CP 🧠🐾")
