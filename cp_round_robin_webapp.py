@@ -3,10 +3,8 @@ import streamlit as st
 import pandas as pd
 from itertools import combinations
 
-# Set Streamlit app config
 st.set_page_config(page_title="CP's Underdog Strike Team", layout="wide")
 
-# Custom CSS styling for visuals
 st.markdown("""
 <style>
     body {
@@ -33,16 +31,13 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Top header and intro
 st.markdown("# 🔥 CP's Underdog Strike Team")
 st.markdown("#### A Round Robin Parlay Engine for Warriors Who Bark at the Odds 🐾")
 st.markdown("---")
 
-# File upload
 st.markdown("### 🗂️ Step 1: Upload Your Daily Odds CSV")
 uploaded_file = st.file_uploader("Drop the Rotowire CSV here, Lad. Let's see what the books are hiding.", type=["csv"])
 
-# App logic
 if uploaded_file:
     try:
         df_raw = pd.read_csv(uploaded_file)
@@ -52,18 +47,22 @@ if uploaded_file:
         df_raw["Moneyline"] = pd.to_numeric(df_raw["Moneyline"], errors="coerce")
         df = df_raw[["Team", "Moneyline"]].dropna()
 
+        df["Display"] = df.apply(lambda row: f"{row['Team']} ({int(row['Moneyline'])})", axis=1)
+        display_to_team = dict(zip(df["Display"], df["Team"]))
+
         st.markdown("### 🎯 Step 2: Select 8 Underdog Teams")
         df_sorted = df.sort_values(by="Moneyline", ascending=False)
-        selected = st.multiselect("Choose the dogs with the loudest bark (usually +200 or higher):",
-                                  options=df_sorted["Team"].tolist(),
-                                  default=df_sorted["Team"].head(8).tolist())
+        default_display = df_sorted["Display"].head(8).tolist()
 
-        if len(selected) == 8:
+        selected_display = st.multiselect("Choose your 8 dogs:", options=df["Display"].tolist(), default=default_display)
+
+        if len(selected_display) == 8:
+            selected_teams = [display_to_team[d] for d in selected_display]
             st.success("✅ 8 teams selected. Generating 56 round robin parlays...")
 
             team_odds = dict(zip(df["Team"], df["Moneyline"]))
             results = []
-            for combo in combinations(selected, 3):
+            for combo in combinations(selected_teams, 3):
                 ml = [team_odds[t] for t in combo]
 
                 def to_dec(ml): return (ml / 100 + 1) if ml > 0 else (100 / abs(ml)) + 1
@@ -91,13 +90,12 @@ if uploaded_file:
 
             csv = results_df.to_csv(index=False).encode("utf-8")
             st.download_button("📥 Download Results as CSV", csv, "cp_parlay_results.csv", "text/csv")
-        elif len(selected) < 8:
+        elif len(selected_display) < 8:
             st.warning("Please select exactly 8 teams.")
         else:
             st.error("You've selected more than 8. Trim it down, champ.")
     except Exception as e:
         st.error(f"Something went wrong: {e}")
 
-# Footer
 st.markdown("---")
 st.markdown("##### Powered by CPknows.com 💥 | Engineered by Jay & CP 🧠🐾")
